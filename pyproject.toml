@@ -1,0 +1,20 @@
+[project]
+name = "wetlab"
+version = "0.1.0"
+description = "Wet-lab data tools: plate-reader QC, dose-response fitting, sample tracking and ELN entries"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pandas", "matplotlib"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "--doctest-modules"
+testpaths = ["tests", "src"]

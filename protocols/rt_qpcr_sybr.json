@@ -1,0 +1,22 @@
+{
+  "title": "Two-step RT-qPCR, SYBR Green, 20 µL reactions",
+  "version": "1.2",
+  "source": "Adapted from the manufacturer's SYBR Green master mix insert; MIQE checklist (Bustin et al. 2009, doi:10.1373/clinchem.2008.112797)",
+  "mix_volume_ul": 15.0,
+  "master_mix": [
+    {"name": "2x SYBR Green master mix", "per_reaction_ul": 10.0, "stock": "2x"},
+    {"name": "Forward primer", "per_reaction_ul": 0.6, "stock": "10 µM"},
+    {"name": "Reverse primer", "per_reaction_ul": 0.6, "stock": "10 µM"},
+    {"name": "Nuclease-free water", "per_reaction_ul": 3.8, "stock": ""}
+  ],
+  "steps": [
+    "Thaw cDNA on ice; record each tube's freeze-thaw in the sample registry.",
+    "Dilute cDNA 1:10 in nuclease-free water.",
+    "Prepare one master mix per primer pair for N reactions + 10 % overage (see Master mix table); vortex briefly and spin down.",
+    "Dispense 15 µL master mix per well of a 96-well qPCR plate.",
+    "Add 5 µL diluted cDNA per well; include no-template (water) and no-RT controls for each primer pair.",
+    "Seal, spin 1 min at 1,000 x g.",
+    "Run: 95 °C 2 min; 40 cycles of 95 °C 15 s, 60 °C 1 min; then melt curve 65-95 °C.",
+    "Check single melt peak per primer pair; NTC Cq > 35 or undetermined."
+  ]
+}

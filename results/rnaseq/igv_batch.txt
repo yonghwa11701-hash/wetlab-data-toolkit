@@ -1,0 +1,6 @@
+new
+genome hg19
+load results/rnaseq/top_genes.bed
+goto chr4:88389486-88457213
+snapshotDirectory docs/figures
+snapshot igv_top_gene.png

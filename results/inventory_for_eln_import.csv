@@ -1,0 +1,16 @@
+sample_id,name,sample_type,parent_id,location,volume_ul,concentration,created_on,freeze_thaws
+CDNA-00001,HEK293 control rep1 cDNA,cdna,RNA-00001,-20 °C Freezer 1 / BOX-CDNA-01 / A1,3.0,50 ng/µL eq.,2026-12-02,0
+CDNA-00002,HEK293 control rep2 cDNA,cdna,RNA-00002,-20 °C Freezer 1 / BOX-CDNA-01 / A2,20.0,50 ng/µL eq.,2026-12-02,0
+CDNA-00003,HEK293 dex rep1 cDNA,cdna,RNA-00003,-20 °C Freezer 1 / BOX-CDNA-01 / A3,20.0,50 ng/µL eq.,2026-12-02,0
+CDNA-00004,HEK293 dex rep2 cDNA,cdna,RNA-00004,-20 °C Freezer 1 / BOX-CDNA-01 / A4,20.0,50 ng/µL eq.,2026-12-02,0
+CP-00001,HEK293 control rep1 pellet,cell_pellet,, /  / ,,,2026-12-01,0
+CP-00002,HEK293 control rep2 pellet,cell_pellet,, /  / ,,,2026-12-01,0
+CP-00003,HEK293 dex rep1 pellet,cell_pellet,, /  / ,,,2026-12-01,0
+CP-00004,HEK293 dex rep2 pellet,cell_pellet,, /  / ,,,2026-12-01,0
+RNA-00001,HEK293 control rep1 RNA,rna,CP-00001,-80 °C Freezer 2 / BOX-RNA-01 / A1,34.5,180 ng/µL,2026-12-01,4
+RNA-00002,HEK293 control rep2 RNA,rna,CP-00002,-80 °C Freezer 2 / BOX-RNA-01 / A2,34.5,180 ng/µL,2026-12-01,0
+RNA-00003,HEK293 dex rep1 RNA,rna,CP-00003,-80 °C Freezer 2 / BOX-RNA-01 / A3,4.5,180 ng/µL,2026-12-01,0
+RNA-00004,HEK293 dex rep2 RNA,rna,CP-00004,-80 °C Freezer 2 / BOX-RNA-01 / A4,34.5,180 ng/µL,2026-12-01,0
+RNA-00005,HEK293 dex rep1 RNA aliquot 1,rna,RNA-00003,-80 °C Freezer 2 / BOX-RNA-01 / A5,10.0,180 ng/µL,2026-12-03,0
+RNA-00006,HEK293 dex rep1 RNA aliquot 2,rna,RNA-00003,-80 °C Freezer 2 / BOX-RNA-01 / A6,10.0,180 ng/µL,2026-12-03,0
+RNA-00007,HEK293 dex rep1 RNA aliquot 3,rna,RNA-00003,-80 °C Freezer 2 / BOX-RNA-01 / A7,10.0,180 ng/µL,2026-12-03,0
