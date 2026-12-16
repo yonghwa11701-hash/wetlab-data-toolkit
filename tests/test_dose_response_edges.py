@@ -293,3 +293,28 @@ def test_huge_standard_error_is_reported_not_raised(monkeypatch):
     row = fit_rows(WIDE=(CONC, curve(CONC, 1.0))).loc["WIDE"]
     assert row["status"] == "CI not estimable"
     assert_ic50_blank(row)
+
+
+# An IC50 whose CI leaves the tested range is not ok
+
+def test_noisy_ic50_above_range_is_not_ok():
+    # True IC50 200 uM, but noise puts the fitted value inside the range.
+    conc = np.tile(CONC, 2)
+    resp = curve(conc, 200, top=180) + np.random.default_rng(0).normal(0, 3, len(conc))
+    fit = dr.fit_4pl(conc, resp)
+    assert fit.ic50 < CONC[0] < fit.ic50_ci[1]
+    row = fit_rows(WEAK=(conc, resp)).loc["WEAK"]
+    assert row["status"] == "IC50 CI extends outside tested range"
+    assert_ic50_blank(row)
+
+
+@pytest.mark.parametrize("ci,expected", [
+    ((0.1, 10.0), "ok"),
+    ((CONC[-1] / 2, 10.0), "IC50 CI extends outside tested range"),
+    ((0.1, CONC[0] * 2), "IC50 CI extends outside tested range"),
+], ids=["inside", "below", "above"])
+def test_ci_is_checked_against_both_ends_of_range(monkeypatch, ci, expected):
+    fit = dr.FitResult(bottom=0, top=100, log_ic50=0.0, hill=1.0,
+                       log_ic50_ci=tuple(np.log10(ci)), r_squared=0.99, n_points=10)
+    monkeypatch.setattr(dr, "fit_4pl", lambda conc, resp: fit)
+    assert fit_rows(C=(CONC, curve(CONC, 1.0))).loc["C", "status"] == expected

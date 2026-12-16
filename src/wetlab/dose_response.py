@@ -151,6 +151,9 @@ def fit_by_compound(df: pd.DataFrame, compound_col: str = "compound",
       lowest-to-highest tested concentration.
     - ``CI not estimable``: the 95 % CI of the IC50 is not a finite interval
       (for example with only 4 points, or a near-singular fit).
+    - ``IC50 CI extends outside tested range``: the fitted IC50 is inside the
+      tested range but its 95 % CI is not, so the data do not rule out an IC50
+      beyond the tested concentrations.
     - ``ok``.
 
     ``ic50``, ``ic50_ci_low`` and ``ic50_ci_high`` are filled only when the
@@ -188,6 +191,8 @@ def fit_by_compound(df: pd.DataFrame, compound_col: str = "compound",
             row["status"] = "IC50 outside tested range"
         elif not fit.ci_estimable:
             row["status"] = "CI not estimable"
+        elif fit.ic50_ci[0] < low_conc or fit.ic50_ci[1] > top_conc:
+            row["status"] = "IC50 CI extends outside tested range"
         else:
             row["status"] = "ok"
         if row["status"] != "ok":
