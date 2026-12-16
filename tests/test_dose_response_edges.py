@@ -1,8 +1,6 @@
 """Edge cases for 4PL dose-response fitting.
 
-Data are exact model values or use a fixed seed. Tests marked xfail(strict)
-document known bugs: they start failing the suite once the bug is fixed, which
-is the cue to remove the marker.
+Data are exact model values or use a fixed seed.
 """
 
 import numpy as np
@@ -41,13 +39,20 @@ def test_flat_curve_is_inactive_without_ic50():
     assert pd.isna(fits.loc["FLAT", "ic50"])
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "fit_by_compound: if every top-dose response is NaN, the mean is NaN and "
-    "'NaN < threshold' is False, so a flat compound is fitted and reported as ok"))
-def test_flat_curve_with_missing_top_dose_is_not_ok():
+def test_flat_curve_with_missing_top_dose_is_inactive():
+    # The activity call falls back to the highest dose that has a response.
     flat = np.zeros(len(CONC))
     flat[0] = np.nan
-    assert fit_rows(FLAT=(CONC, flat)).loc["FLAT", "status"] != "ok"
+    status = fit_rows(FLAT=(CONC, flat)).loc["FLAT", "status"]
+    assert status == f"inactive (<50 % at {CONC[1]:g})"
+
+
+def test_infinite_concentration_row_does_not_make_compound_inactive():
+    conc = np.append(CONC, np.inf)
+    resp = np.append(curve(CONC, 1.0), 0.0)
+    fits = fit_rows(ACTIVE=(conc, resp))
+    assert fits.loc["ACTIVE", "status"] == "ok"
+    assert fits.loc["ACTIVE", "ic50"] == pytest.approx(1.0, rel=1e-3)
 
 
 # R2: missing and invalid points
@@ -90,8 +95,10 @@ def test_too_few_distinct_concentrations_after_cleaning_raises(conc, resp):
 def test_active_compound_with_ic50_above_range_is_flagged(true_ic50, top):
     resp = curve(CONC, true_ic50, top=top)
     assert resp[0] >= 50  # passes the activity threshold, so it does get fitted
-    status = fit_rows(WEAK=(CONC, resp)).loc["WEAK", "status"]
-    assert status == "IC50 outside tested range"
+    fit = fit_rows(WEAK=(CONC, resp)).loc["WEAK"]
+    assert fit["status"] == "IC50 outside tested range"
+    # Clearly above the 100 uM top dose, not just over the edge.
+    assert fit["ic50"] > 1.2 * CONC[0]
 
 
 def test_ic50_above_range_with_normal_plateau_is_inactive():
@@ -99,26 +106,27 @@ def test_ic50_above_range_with_normal_plateau_is_inactive():
     assert status.startswith("inactive")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "fit_4pl caps top at y.max() + span, below the true plateau here, which pulls "
-    "a true IC50 of 200 uM down to about 82 uM, inside the range, so it is reported as ok"))
-def test_shallow_curve_with_ic50_above_range_is_not_ok():
-    resp = curve(CONC, 200, top=150, hill=0.3)
-    assert fit_rows(WEAK=(CONC, resp)).loc["WEAK", "status"] != "ok"
+def test_shallow_curve_with_ic50_above_range_is_flagged():
+    # Top may lie well beyond the highest response, so a true IC50 of 200 uM
+    # is not pulled back inside the tested range.
+    fit = fit_rows(WEAK=(CONC, curve(CONC, 200, top=150, hill=0.3))).loc["WEAK"]
+    assert fit["status"] == "IC50 outside tested range"
+    assert fit["ic50"] == pytest.approx(200, rel=0.01)
 
 
 def test_ic50_below_range_is_flagged():
-    status = fit_rows(POTENT=(CONC, curve(CONC, 0.001))).loc["POTENT", "status"]
-    assert status == "IC50 outside tested range"
+    fit = fit_rows(POTENT=(CONC, curve(CONC, 0.001))).loc["POTENT"]
+    assert fit["status"] == "IC50 outside tested range"
+    # Clearly below the ~0.005 uM lowest dose, not just under the edge.
+    assert fit["ic50"] < CONC[-1] / 2
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "fit_by_compound takes the lower range limit from all rows, so a 0 uM vehicle "
-    "row (dropped by the fit) makes it 0 and an IC50 below the range is reported as ok"))
-def test_ic50_below_range_is_not_ok_when_vehicle_row_present():
+def test_ic50_below_range_is_flagged_when_vehicle_row_present():
+    # The 0 uM vehicle row is not a tested dose, so it does not lower the range.
     conc = np.append(CONC, 0.0)
     resp = np.append(curve(CONC, 0.001), 0.0)
-    assert fit_rows(POTENT=(conc, resp)).loc["POTENT", "status"] != "ok"
+    status = fit_rows(POTENT=(conc, resp)).loc["POTENT", "status"]
+    assert status == "IC50 outside tested range"
 
 
 # R5: failures are reported, not dropped

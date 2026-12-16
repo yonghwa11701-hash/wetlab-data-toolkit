@@ -54,12 +54,23 @@ class FitResult:
         }
 
 
-def fit_4pl(conc: np.ndarray, response: np.ndarray) -> FitResult:
-    """Fit a 4PL curve. ``conc`` must be > 0 (same units the IC50 is reported in)."""
+# How far (in multiples of the observed response span) Bottom and Top may sit
+# beyond the observed data. A cap of 1x pulled the IC50 of curves that do not
+# reach their plateau back towards the tested range; 3x lets those fits recover.
+PLATEAU_SPAN_LIMIT = 3.0
+
+
+def _valid_points(conc, response) -> tuple[np.ndarray, np.ndarray]:
+    """Points a fit can use: finite response at a finite concentration > 0."""
     conc = np.asarray(conc, float)
     y = np.asarray(response, float)
     keep = np.isfinite(conc) & np.isfinite(y) & (conc > 0)
-    conc, y = conc[keep], y[keep]
+    return conc[keep], y[keep]
+
+
+def fit_4pl(conc: np.ndarray, response: np.ndarray) -> FitResult:
+    """Fit a 4PL curve. ``conc`` must be > 0 (same units the IC50 is reported in)."""
+    conc, y = _valid_points(conc, response)
     if len(np.unique(conc)) < 4:
         raise ValueError("need at least 4 distinct concentrations to fit 4 parameters")
 
@@ -68,8 +79,9 @@ def fit_4pl(conc: np.ndarray, response: np.ndarray) -> FitResult:
     p0 = [y.min(), y.max(), np.median(log_x), 1.0]
     # Keep the Hill slope and IC50 in a physically sensible range (as Prism's
     # default constraints do in practice) so flat data cannot produce a slope of 50.
-    lower = [y.min() - span, y.min() - span, log_x.min() - 3, 0.1]
-    upper = [y.max() + span, y.max() + span, log_x.max() + 3, 5.0]
+    margin = PLATEAU_SPAN_LIMIT * span
+    lower = [y.min() - margin, y.min() - margin, log_x.min() - 3, 0.1]
+    upper = [y.max() + margin, y.max() + margin, log_x.max() + 3, 5.0]
     params, cov = optimize.curve_fit(four_pl, log_x, y, p0=p0, bounds=(lower, upper),
                                      maxfev=20000)
 
@@ -99,19 +111,24 @@ def fit_by_compound(df: pd.DataFrame, compound_col: str = "compound",
     A compound whose mean response at the top concentration is below
     ``active_threshold`` is called inactive and gets no IC50, and an IC50
     outside the tested range is flagged rather than reported as a number.
+    The top concentration and the tested range use only the points the fit
+    can use, so a missing top-dose response, a 0 uM vehicle row or an infinite
+    concentration does not change the call.
     """
     rows = []
     for name, sub in df.groupby(compound_col):
-        top_conc = sub[conc_col].max()
-        top_resp = sub.loc[sub[conc_col] == top_conc, response_col].mean()
-        if top_resp < active_threshold:
-            rows.append({compound_col: name,
-                         "status": f"inactive (<{active_threshold:g} % at {top_conc:g})"})
-            continue
+        conc, resp = _valid_points(sub[conc_col], sub[response_col])
+        if len(conc):
+            top_conc = conc.max()
+            top_resp = resp[conc == top_conc].mean()
+            if top_resp < active_threshold:
+                rows.append({compound_col: name,
+                             "status": f"inactive (<{active_threshold:g} % at {top_conc:g})"})
+                continue
         try:
-            fit = fit_4pl(sub[conc_col], sub[response_col])
+            fit = fit_4pl(conc, resp)
             row = fit.as_row()
-            in_range = sub[conc_col].min() <= fit.ic50 <= top_conc
+            in_range = conc.min() <= fit.ic50 <= top_conc
             row["status"] = "ok" if in_range else "IC50 outside tested range"
         except (RuntimeError, ValueError) as exc:
             row = {"status": f"fit failed: {exc}"}
