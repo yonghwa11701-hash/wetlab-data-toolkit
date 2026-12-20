@@ -17,7 +17,7 @@ Each part mirrors a task that lab software usually covers (GraphPad Prism, Bench
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[test]"
-pytest -q                                  # 27 tests incl. doctests
+pytest -q                                  # 63 tests incl. doctests
 
 python examples/make_example_plate.py      # regenerate the simulated plate (optional)
 python examples/plate_screen.py            # QC + IC50s + figures
